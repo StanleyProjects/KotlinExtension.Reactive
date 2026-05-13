@@ -1,7 +1,9 @@
 buildscript {
     repositories.mavenCentral()
 
-    dependency(classpath = D.kotlinGradlePlugin)
+    dependencies {
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25")
+    }
 }
 
 task<Delete>("clean") {

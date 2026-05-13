@@ -1,48 +1,28 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
 repositories.mavenCentral()
 
 plugins {
-    apply(P.kotlinJvm)
+    id("org.jetbrains.kotlin.jvm")
 }
 
-dependencies {
-    testImplementation(D.jupiterApi)
-    testRuntimeOnly(D.jupiterEngine)
+version = "0.0.3"
+
+tasks.getByName<JavaCompile>("compileJava") {
+    targetCompatibility = "17"
 }
 
-tasks.withType<Test> {
-    useJUnitPlatform()
+val compileKotlinTask = tasks.getByName<KotlinCompile>("compileKotlin") {
+    compilerOptions.jvmTarget = JvmTarget.fromTarget("17")
 }
 
-project.version = Version.name
-
-val compileKotlin: org.jetbrains.kotlin.gradle.tasks.KotlinCompile by tasks
-
-"Snapshot".also { type ->
-    val groupId = "com.github.kepocnhh"
-    val artifactId = rootProject.name
-    val versionName = project.version.toString() + "-SNAPSHOT"
-    task<Jar>("assemble$type") {
-        dependsOn(compileKotlin)
-        archiveBaseName.set(artifactId)
-        archiveVersion.set(versionName)
-        from(compileKotlin.destinationDir)
-    }
-    task("assemble${type}Pom") {
-        doLast {
-            val parent = File(buildDir, "libs")
-            if (!parent.exists()) parent.mkdirs()
-            val file = File(parent, "$artifactId-$versionName.pom")
-            if (file.exists()) file.delete()
-            file.createNewFile()
-            check(file.exists()) { "File by path: ${file.absolutePath} must be exists!" }
-            val text = MavenUtil.pom(
-                modelVersion = "4.0.0",
-                groupId = groupId,
-                artifactId = artifactId,
-                version = versionName,
-                packaging = "jar"
-            )
-            file.writeText(text)
-        }
+"snapshot".also { variant ->
+    val version = "$version-SNAPSHOT"
+    tasks.register<Jar>("assemble${variant.replaceFirstChar(Character::toUpperCase)}Jar") {
+        dependsOn(compileKotlinTask)
+        archiveBaseName = rootProject.name
+        archiveVersion = version
+        from(compileKotlinTask.destinationDirectory.asFileTree)
     }
 }
